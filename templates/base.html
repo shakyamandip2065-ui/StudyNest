@@ -1,0 +1,524 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}StudyNest{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261220-premium-final">
+<style>
+/* STUDYNEST FINAL UNIFIED LUXURY DESIGN */
+
+:root {
+    --sn-gold: #d7b779;
+    --sn-gold-light: #ead5a9;
+    --sn-bg: #101114;
+    --sn-surface: #191a1f;
+    --sn-surface-2: #202127;
+    --sn-border: rgba(218,185,119,.15);
+    --sn-text: #f0eee8;
+    --sn-muted: #9999a0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--sn-bg);
+    color: var(--sn-text);
+}
+
+.main-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1500px;
+}
+
+.topbar {
+    background: rgba(15,16,19,.91);
+    border-bottom: 1px solid var(--sn-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.brand {
+    letter-spacing: -.5px;
+}
+
+.brand-icon {
+    background: linear-gradient(145deg,#e9d2a2,#b18b4e);
+    color: #171511;
+    box-shadow: 0 4px 18px rgba(215,183,121,.15);
+}
+
+.site-nav a {
+    border-radius: 8px;
+    transition: .2s ease;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+    background: rgba(215,183,121,.10);
+    color: var(--sn-gold-light);
+}
+
+.site-nav .nav-cta,
+.nav-cta {
+    background: linear-gradient(135deg,#e6d0a1,#bd995d);
+    color: #181611;
+}
+
+.user-menu .avatar {
+    background: rgba(215,183,121,.13);
+    border: 1px solid var(--sn-border);
+    color: var(--sn-gold-light);
+}
+
+/* Consistent page headings */
+.overview h1,
+.sn-tasks h1,
+.doc-page h1,
+.premium h1,
+.hub-wrap h1,
+.analytics-page h1,
+.minimal-heading h1 {
+    color: var(--sn-text);
+    letter-spacing: -.8px;
+}
+
+.overview h1 span,
+.sn-tasks h1 span,
+.doc-page h1 span,
+.analytics-page h1 span {
+    color: var(--sn-gold);
+}
+
+/* Shared premium surfaces */
+.overview .ov-stat,
+.overview .ov-priority,
+.overview .ov-panel,
+.sn-task-card,
+.doc-editor-panel,
+.doc-library-card,
+.pcard,
+.hub-stat,
+.hub-panel,
+.analytics-card,
+.analytics-section {
+    background: linear-gradient(145deg,#202127,#17181c) !important;
+    border: 1px solid var(--sn-border) !important;
+    border-radius: 15px !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.17);
+    transition: border-color .22s ease, transform .22s ease;
+}
+
+.overview .ov-stat:hover,
+.overview .ov-priority:hover,
+.sn-task-card:hover,
+.doc-library-card:hover,
+.pcard:hover,
+.hub-panel:hover,
+.analytics-card:hover {
+    border-color: rgba(215,183,121,.34) !important;
+    transform: translateY(-2px);
+}
+
+/* Command Center */
+.premium .pgrid {
+    gap: 17px;
+}
+
+.premium .pcard {
+    padding: 23px;
+}
+
+.premium .pcard h2,
+.hub-panel h2,
+.analytics-section h2 {
+    color: var(--sn-text);
+}
+
+.premium .section-icon {
+    color: var(--sn-gold);
+}
+
+/* Student Hub and Analytics */
+.hub-wrap,
+.analytics-page,
+.sn-tasks,
+.doc-page,
+.premium,
+.overview {
+    color: var(--sn-text);
+}
+
+.hub-stat,
+.analytics-card {
+    padding: 21px;
+}
+
+.hub-panel,
+.analytics-section {
+    padding: 23px;
+}
+
+/* Buttons */
+.overview .ov-create,
+button,
+input[type="submit"],
+.doc-page button,
+.premium button,
+.hub-wrap button,
+.analytics-page button {
+    transition: transform .2s ease, filter .2s ease;
+}
+
+button:hover,
+input[type="submit"]:hover {
+    filter: brightness(1.08);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--sn-gold) !important;
+    outline-offset: 3px;
+}
+
+/* Form controls */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    background-color: #141519 !important;
+    color: #f0eee8 !important;
+    border-color: rgba(215,183,121,.19) !important;
+    border-radius: 9px !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #777982 !important;
+}
+
+/* Tables and separators */
+table {
+    border-collapse: collapse;
+}
+
+th {
+    color: var(--sn-gold-light);
+}
+
+td,
+th {
+    border-color: rgba(255,255,255,.075);
+}
+
+hr {
+    border-color: var(--sn-border);
+}
+
+/* Muted text */
+.overview .ov-stat p,
+.overview .ov-task-info small,
+.analytics-page .section-sub {
+    color: var(--sn-muted);
+}
+
+/* Footer */
+.footer {
+    border-top: 1px solid var(--sn-border);
+    background: rgba(13,14,17,.7);
+}
+
+.footer span {
+    color: var(--sn-gold);
+}
+
+/* Mobile navigation */
+@media(max-width:900px) {
+    .topbar {
+        flex-wrap: wrap;
+    }
+
+    .site-nav {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        padding: 7px 0 4px;
+        scrollbar-width: thin;
+        scrollbar-color: #806b48 transparent;
+    }
+
+    .site-nav a {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .main-content {
+        width: 92%;
+    }
+}
+
+@media(max-width:650px) {
+    .topbar {
+        padding: 12px 4%;
+    }
+
+    .main-content {
+        width: 92%;
+        margin: 24px auto 45px;
+    }
+
+    .premium .pcard,
+    .hub-panel,
+    .analytics-section {
+        padding: 17px !important;
+    }
+
+    .overview .ov-stats {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .footer {
+        padding: 24px 14px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+<body>
+<div class="ambient ambient-one"></div>
+<div class="ambient ambient-two"></div>
+
+<div class="motion-background" aria-hidden="true">
+    <span class="light-orb orb-one"></span>
+    <span class="light-orb orb-two"></span>
+    <span class="light-orb orb-three"></span>
+    <span class="light-orb orb-four"></span>
+    <span class="light-particle particle-one"></span>
+    <span class="light-particle particle-two"></span>
+    <span class="light-particle particle-three"></span>
+    <span class="light-particle particle-four"></span>
+    <span class="light-particle particle-five"></span>
+    <span class="light-particle particle-six"></span>
+</div>
+
+<header class="topbar">
+    <a href="{% url 'dashboard' %}" class="brand">
+        <span class="brand-icon">S</span>
+        <span>Study<span class="gold">Nest</span></span>
+    </a>
+
+    {% if user.is_authenticated %}
+    <nav class="site-nav" aria-label="Main navigation">
+        <a href="{% url 'dashboard' %}">Overview</a>
+        <a href="{% url 'tasks' %}">My Tasks</a>
+        <a href="{% url 'notes' %}">My Notes</a>
+        <a href="{% url 'student_hub' %}">Student Hub</a>
+        <a href="{% url 'premium_home' %}">Command Center</a>
+        <a href="{% url 'analytics' %}">Analytics</a>
+    </nav>
+    <div class="user-menu">
+        <span class="avatar">{{ user.username|first|upper }}</span>
+        <a href="{% url 'logout' %}" class="logout">Logout</a>
+    </div>
+    {% else %}
+    <nav class="site-nav" aria-label="Main navigation">
+        <a href="{% url 'login' %}">Login</a>
+        <a href="{% url 'register' %}" class="nav-cta">Get Started</a>
+    </nav>
+    {% endif %}
+</header>
+
+<main class="main-content">
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+<style>
+/* STUDYNEST COMMAND CENTER COMPACT LAYOUT */
+
+.premium .pgrid {
+    display: block;
+    column-count: 2;
+    column-gap: 18px;
+}
+
+.premium .pgrid > .pcard {
+    display: inline-block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0 0 18px;
+    vertical-align: top;
+    break-inside: avoid;
+    box-sizing: border-box;
+}
+
+.premium .pcard .empty {
+    height: auto;
+    min-height: 0;
+}
+
+@media (max-width: 760px) {
+    .premium .pgrid {
+        column-count: 1;
+    }
+}
+</style>
+
+
+<style>
+/* STUDYNEST PAGE LEVEL FINAL OVERRIDES */
+
+/* OVERVIEW — stronger visual hierarchy */
+.overview {
+    max-width: 1420px;
+    padding: 22px 12px 45px;
+}
+
+.overview .ov-header {
+    padding: 0 4px 19px;
+    border-bottom: 1px solid rgba(215,183,121,.18);
+    margin-bottom: 25px;
+}
+
+.overview .ov-title-label {
+    color: #d7b779;
+    letter-spacing: 3px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.overview .ov-header h1 {
+    font-size: clamp(34px, 4.5vw, 48px);
+    letter-spacing: -1.7px;
+}
+
+.overview .ov-hero {
+    min-height: 255px;
+    padding: 38px 44px;
+    border-radius: 25px;
+    background:
+        radial-gradient(circle at 82% 45%, rgba(215,183,121,.19), transparent 29%),
+        linear-gradient(115deg, #29251e, #191a20 62%, #111318);
+    border: 1px solid rgba(215,183,121,.38);
+    box-shadow: 0 22px 55px rgba(0,0,0,.28);
+}
+
+.overview .ov-hero-copy h2 {
+    font-size: clamp(36px, 5vw, 54px);
+}
+
+.overview .ov-stat {
+    min-height: 145px;
+    padding: 22px;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #24242a, #15161b);
+    border: 1px solid rgba(215,183,121,.2);
+    box-shadow: 0 10px 28px rgba(0,0,0,.15);
+}
+
+.overview .ov-stat h3 {
+    font-size: 39px;
+    color: #ead5a9;
+}
+
+.overview .ov-priority {
+    min-height: 210px;
+    padding: 23px;
+    border-radius: 19px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.16);
+}
+
+.overview .ov-panel {
+    min-width: 0;
+    border-radius: 19px;
+}
+
+/* COMMAND CENTER — no artificial equal-height cards */
+.premium .pgrid {
+    align-items: start;
+    grid-auto-rows: max-content;
+}
+
+.premium .pcard {
+    height: auto;
+    min-height: 0;
+    align-self: start;
+    box-sizing: border-box;
+}
+
+.premium .pcard > * {
+    max-width: 100%;
+}
+
+.premium .empty {
+    min-height: 0;
+    height: auto;
+}
+
+@media (max-width: 760px) {
+    .overview {
+        padding: 12px 0 30px;
+    }
+
+    .overview .ov-hero {
+        min-height: 0;
+        padding: 27px 23px;
+    }
+
+    .overview .ov-hero-mark {
+        width: 78px;
+        height: 78px;
+        font-size: 43px;
+        margin-right: 0;
+    }
+
+    .overview .ov-stat {
+        min-height: 120px;
+        padding: 16px;
+    }
+
+    .premium .pgrid {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+    }
+}
+</style>
+
+
+
+
+
+</main>
+
+<footer class="footer">
+    <span>STUDYNEST</span>
+    <p>Build better habits. Learn with purpose.</p>
+    <small>© 2026 StudyNest. Designed for students.</small>
+</footer>
+</body>
+</html>

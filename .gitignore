@@ -1,0 +1,48 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+private/
+*.pem
+*.key
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+
+# Local database
+db.sqlite3
+db.sqlite3-*
+*.sqlite3
+
+# Django generated files
+staticfiles/
+media/
+
+# Backups
+backups/
+studynest_backup_*/
+studynest_design_backup_*/
+backups_*.html
+*.bak
+
+# macOS
+.DS_Store
+
+# Historical source backups (keep locally, never deploy)
+*-backup*.py
+*-backup*.html
+*.backup
+*.bak
+*.analytics-backup
+*.before-*
+*.ampm-backup
+*.heading-backup-*
+
+# All dated and historical backup copies
+*-before-*
+*_backup*
+*backup*
+*.before-*
+*.backup*

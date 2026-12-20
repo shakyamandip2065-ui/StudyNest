@@ -1,0 +1,1152 @@
+{% extends "base.html" %}
+{% block title %}StudyNest | Command Center{% endblock %}
+
+{% block content %}
+StudyNest | Command Center
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+
+/* STUDYNEST PROGRESS SNAPSHOT */
+.study-progress-card .progress-snapshot{
+    margin:18px 0 20px;
+    padding:18px;
+    border:1px solid rgba(211,177,112,.2);
+    border-radius:15px;
+    background:linear-gradient(135deg,rgba(211,177,112,.10),rgba(255,255,255,.018));
+}
+.study-progress-card .snapshot-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+.study-progress-card .snapshot-label{
+    color:#b9a783;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:1.5px;
+}
+.study-progress-card .snapshot-top h3{
+    margin:8px 0 0;
+    color:#f1dfbd;
+    font-size:27px;
+}
+.study-progress-card .snapshot-top h3 span{
+    color:#8d877d;
+    font-size:15px;
+}
+.study-progress-card .snapshot-percent{
+    color:#e5c58d;
+    font-size:25px;
+    font-weight:700;
+}
+.study-progress-card .snapshot-track{
+    height:8px;
+    margin-top:17px;
+    overflow:hidden;
+    border-radius:20px;
+    background:rgba(255,255,255,.09);
+}
+.study-progress-card .snapshot-fill{
+    height:100%;
+    border-radius:20px;
+    background:linear-gradient(90deg,#a98248,#f0d7a6);
+    transition:width .4s ease;
+}
+.study-progress-card .snapshot-caption{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:10px;
+    color:#aaa092;
+    font-size:11px;
+}
+@media(max-width:600px){
+    .study-progress-card .progress-snapshot{padding:14px}
+}
+
+</style>
+
+<style>
+.pomodoro-card{position:relative;overflow:hidden}
+.pomodoro-card:after{content:"";position:absolute;width:190px;height:190px;right:-100px;top:-100px;border-radius:50%;background:#d6b36a12;pointer-events:none}
+.pomo-modes{display:flex;justify-content:center;gap:7px;margin:22px 0}
+.pomo-mode{background:#25231f;border:1px solid #454033;color:#aaa;border-radius:9px;padding:9px 12px;font-size:11px;cursor:pointer}
+.pomo-mode.active{background:#d6b36a20;color:#f1d49a;border-color:#b99758}
+.pomo-ring{width:205px;height:205px;border-radius:50%;margin:22px auto;display:grid;place-items:center;background:conic-gradient(#d6b36a 0deg,#d6b36a 0deg,#39352d 0deg);transition:background .3s}
+.pomo-inner{width:180px;height:180px;background:#171717;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px solid #51432b}
+.pomo-clock{font-size:43px;font-weight:750;color:#f1d49a;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.pomo-status{font-size:10px;letter-spacing:2px;color:#aaa;margin-top:8px}
+.pomo-duration{max-width:210px;margin:0 auto 18px;text-align:center}
+.pomo-duration label{display:block;color:#aaa;font-size:11px;margin-bottom:7px}
+.pomo-duration select{width:100%;background:#25231f;color:#eee;border:1px solid #51432b;border-radius:8px;padding:10px}
+.pomo-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.pomo-actions .pbtn{min-width:75px}
+.pomo-footer{display:flex;justify-content:space-between;gap:10px;margin-top:22px;padding-top:14px;border-top:1px solid #383126;color:#8f887a;font-size:10px}
+@media(max-width:500px){.pomo-ring{width:180px;height:180px}.pomo-inner{width:158px;height:158px}.pomo-clock{font-size:36px}.pomo-mode{padding:8px;font-size:10px}}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+
+<style>
+.premium{
+    max-width:1250px;
+    margin:35px auto;
+    padding:0 20px 60px;
+    color:#eee;
+    animation:appear .6s ease;
+}
+@keyframes appear{
+    from{opacity:0;transform:translateY(15px)}
+    to{opacity:1;transform:translateY(0)}
+}
+.premium h1{
+    font-size:clamp(30px,4vw,45px);
+    margin:8px 0;
+    color:#f0d49a;
+    letter-spacing:-1.5px;
+}
+.sub{color:#999;font-size:14px}
+.eyebrow{
+    color:#c5a66b;
+    font-size:11px;
+    letter-spacing:3px;
+    font-weight:700;
+}
+.pnav{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin:25px 0;
+}
+.pnav a{
+    color:#cdb783;
+    text-decoration:none;
+    padding:10px 17px;
+    border:1px solid #39342b;
+    border-radius:30px;
+    font-size:13px;
+    transition:.25s;
+}
+.pnav a:hover{
+    background:#d4b779;
+    color:#17130d;
+}
+.pgrid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:20px;
+}
+.pcard{
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(145deg,#22211e,#141414);
+    border:1px solid #38342c;
+    border-radius:22px;
+    padding:24px;
+    transition:.3s;
+    min-width:0;
+}
+.pcard:hover{
+    transform:translateY(-4px);
+    border-color:#8e7546;
+    box-shadow:0 15px 40px #0006;
+}
+.pcard h2{
+    font-size:18px;
+    color:#e5c17e;
+    margin:0 0 19px;
+}
+.section-icon{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:38px;
+    height:38px;
+    border-radius:12px;
+    background:#3b3020;
+    color:#edcf91;
+    margin-right:9px;
+}
+.pcard input:not([type=checkbox]),
+.pcard select,
+.pcard textarea{
+    width:100%;
+    box-sizing:border-box;
+    padding:13px;
+    margin:6px 0;
+    background:#111;
+    color:#eee;
+    border:1px solid #403d36;
+    border-radius:11px;
+    outline:none;
+}
+.pcard input:focus,
+.pcard select:focus,
+.pcard textarea:focus{
+    border-color:#c8a766;
+    box-shadow:0 0 0 3px #c8a76618;
+}
+.pbtn{
+    display:inline-block;
+    border:0;
+    background:linear-gradient(135deg,#e2c78e,#b89455);
+    color:#17130d;
+    padding:10px 16px;
+    border-radius:10px;
+    font-weight:700;
+    font-size:12px;
+    cursor:pointer;
+    text-decoration:none;
+    transition:.2s;
+}
+.pbtn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.pbtn.secondary{
+    background:#33312c;
+    color:#e6d4ad;
+}
+.pbtn.danger{
+    background:#542d2d;
+    color:#ffdada;
+}
+.pitem{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:15px 0;
+    border-bottom:1px solid #34312b;
+}
+.pitem:last-child{border-bottom:0}
+.pitem strong{font-size:14px}
+.pitem small{
+    display:block;
+    color:#999;
+    margin-top:5px;
+    font-size:11px;
+}
+.actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+}
+.actions form{margin:0}
+.actions .pbtn{padding:8px 11px}
+.empty{
+    padding:20px;
+    text-align:center;
+    color:#777;
+    background:#191919;
+    border:1px dashed #464137;
+    border-radius:13px;
+    font-size:13px;
+}
+.pmessages{
+    background:#292317;
+    border:1px solid #705c35;
+    padding:12px 16px;
+    border-radius:12px;
+    margin:12px 0;
+}
+.subject-card{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:15px;
+    background:#191919;
+    border:1px solid #33302a;
+    border-radius:13px;
+    margin:10px 0;
+}
+.subject-left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.subject-dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:#d6b36a;
+    box-shadow:0 0 12px #d6b36a80;
+}
+.habit-card{
+    background:#191919;
+    border:1px solid #34312a;
+    padding:15px;
+    border-radius:14px;
+    margin:10px 0;
+}
+.habit-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+}
+.status{
+    color:#d8bc81;
+    font-size:11px;
+}
+.reminder-card{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:15px;
+    margin:10px 0;
+    background:#191919;
+    border:1px solid #34312a;
+    border-radius:14px;
+}
+.reminder-time{
+    color:#c5a66b;
+    font-size:11px;
+    margin-top:5px;
+}
+.timer{
+    text-align:center;
+    font-size:58px;
+    font-weight:700;
+    color:#f0d49a;
+    margin:15px;
+    letter-spacing:3px;
+}
+.timer-actions{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    flex-wrap:wrap;
+}
+
+.study-insight{
+    margin-top:20px;
+    padding:19px;
+    border:1px solid rgba(214,179,106,.22);
+    border-radius:15px;
+    background:linear-gradient(135deg,rgba(214,179,106,.10),rgba(255,255,255,.018));
+}
+.insight-heading{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    color:#d9b977;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:2px;
+}
+.insight-symbol{font-size:17px}
+.study-insight h3{
+    margin:13px 0 7px;
+    color:#f0dfbd;
+    font-size:17px;
+}
+.study-insight p{
+    margin:0;
+    color:#aaa49a;
+    font-size:13px;
+    line-height:1.7;
+}
+.insight-tip{
+    display:flex;
+    align-items:flex-start;
+    gap:9px;
+    margin-top:15px;
+    padding-top:13px;
+    border-top:1px solid rgba(214,179,106,.16);
+    color:#d4c5a7;
+    font-size:12px;
+    line-height:1.6;
+}
+.insight-tip span{color:#d9b977;font-size:16px}
+
+.progress-row{
+    display:flex;
+    justify-content:space-between;
+    padding:13px 0;
+    border-bottom:1px solid #34312a;
+    color:#aaa;
+    font-size:13px;
+}
+.progress-row strong{color:#e8d2a2}
+.week-day{
+    padding:13px 0;
+    border-bottom:1px solid #34312a;
+}
+.week-day h3{
+    color:#d9b977;
+    font-size:14px;
+}
+@media(max-width:760px){
+    .pgrid{grid-template-columns:1fr}
+    .premium{margin:20px auto;padding:0 13px 40px}
+    .pcard{padding:19px}
+    .pitem,.reminder-card{align-items:flex-start;flex-direction:column}
+    .actions{width:100%}
+}
+</style>
+
+<section class="premium">
+
+    <p class="eyebrow">STUDYNEST / PREMIUM WORKSPACE</p>
+    <h1>Your Study Command Center</h1>
+    <p class="sub">{{ today|date:"l, F d, Y" }} · Your space. Your progress. Your future.</p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="pmessages">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <nav class="pnav">
+        <a href="{% url 'dashboard' %}">Overview</a>
+        <a href="{% url 'tasks' %}">Tasks</a>
+        <a href="{% url 'notes' %}">Notes</a>
+        <a href="{% url 'student_hub' %}">Student Hub</a>
+        <a href="{% url 'analytics' %}">Analytics</a>
+    </nav>
+
+    <div class="pgrid">
+
+        <!-- POMODORO FOCUS STUDIO -->
+        <div class="pcard pomodoro-card">
+            <h2><span class="section-icon">◷</span>Focus Studio</h2>
+
+            <div class="pomo-modes">
+                <button type="button" class="pomo-mode active" onclick="setPomoMode('focus',25,this)">Focus</button>
+                <button type="button" class="pomo-mode" onclick="setPomoMode('short',5,this)">Short Break</button>
+                <button type="button" class="pomo-mode" onclick="setPomoMode('long',15,this)">Long Break</button>
+            </div>
+
+            <div class="pomo-ring" id="pomoRing">
+                <div class="pomo-inner">
+                    <div class="pomo-clock" id="focusClock">25:00</div>
+                    <div class="pomo-status" id="pomoStatus">READY TO FOCUS</div>
+                </div>
+            </div>
+
+            <div class="pomo-duration">
+                <label for="pomoDuration">Focus duration</label>
+                <select id="pomoDuration" onchange="changePomoDuration(this.value)">
+                    <option value="15">15 minutes</option>
+                    <option value="25" selected>25 minutes</option>
+                    <option value="45">45 minutes</option>
+                    <option value="60">60 minutes</option>
+                </select>
+            </div>
+
+            <div class="timer-actions pomo-actions">
+                <button class="pbtn" id="pomoStart" type="button" onclick="startFocus()">Start</button>
+                <button class="pbtn secondary" type="button" onclick="pauseFocus()">Pause</button>
+                <button class="pbtn secondary" type="button" onclick="resetFocus()">Reset</button>
+            </div>
+
+            <div class="pomo-footer">
+                <span>◈ StudyNest Focus Mode</span>
+                <span id="pomoCompleted">Stay consistent</span>
+            </div>
+
+            <form method="post" action="{% url 'focus_save' %}" id="focusSaveForm" style="display:none">
+                {% csrf_token %}
+                <input type="hidden" name="minutes" id="focusMinutes" value="25">
+            </form>
+        </div>
+
+        <!-- SUBJECT LIBRARY -->
+        <div class="pcard">
+            <h2><span class="section-icon">◈</span>Subject Library</h2>
+            <form method="post" action="{% url 'subject_add' %}">
+                {% csrf_token %}
+                <input name="name" placeholder="Enter a new subject..." maxlength="100" required>
+                <button class="pbtn" style="width:100%">＋ Add Subject</button>
+            </form>
+
+            <div style="margin-top:17px">
+                {% for subject in subjects %}
+                    <div class="subject-card">
+                        <div class="subject-left">
+                            <span class="subject-dot"></span>
+                            <strong>{{ subject.name }}</strong>
+                        </div>
+                        <div class="actions">
+                            <a class="pbtn secondary" href="{% url 'command_item_edit' 'subject' subject.pk %}">Edit</a>
+                            <form method="post" action="{% url 'command_item_delete' 'subject' subject.pk %}" onsubmit="return confirm('Delete this subject?')">
+                                {% csrf_token %}
+                                <button class="pbtn danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="empty">Your subject collection is waiting.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="pcard">
+            <h2><span class="section-icon">▤</span>Task Manager</h2>
+            <form method="post" action="{% url 'command_task_add' %}">
+                {% csrf_token %}
+                <input name="title" placeholder="What needs to be done?" required>
+                
+        <div class="ampm-field" data-ampm-datetime="due_date">
+            <label>Task deadline — Date</label>
+            <input type="date" data-date value="">
+            <label>Task deadline — Time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" inputmode="numeric"
+                       pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5">
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" selected>AM</option>
+                    <option value="PM" >PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="due_date" value="">
+        </div>
+    
+                <select name="priority">
+                    <option>High</option>
+                    <option selected>Medium</option>
+                    <option>Low</option>
+                </select>
+                <textarea name="description" placeholder="Task details..."></textarea>
+                <button class="pbtn" style="width:100%">＋ Create Task</button>
+            </form>
+
+            {% for task in tasks %}
+                <div class="pitem">
+                    <div>
+                        <strong>{{ task.title }}</strong>
+                        <small>{{ task.priority }} priority · {{ task.due_date|default:"No deadline" }}</small>
+                    </div>
+                    <div class="actions">
+                        <a class="pbtn secondary" href="{% url 'command_item_edit' 'task' task.pk %}">Edit</a>
+                        <form method="post" action="{% url 'command_item_delete' 'task' task.pk %}" onsubmit="return confirm('Delete this task?')">
+                            {% csrf_token %}
+                            <button class="pbtn danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty">No tasks added yet.</div>
+            {% endfor %}
+            <a href="{% url 'tasks' %}" class="pbtn secondary">View all tasks →</a>
+        </div>
+
+
+        <!-- EXAM COUNTDOWN CARD -->
+        <div class="pcard">
+            <h2><span class="section-icon">⌛</span>Exam Countdown</h2>
+            <p class="sub">Stay prepared. Your next milestone is waiting.</p>
+
+            <form method="post" action="{% url 'exam_add' %}">
+                {% csrf_token %}
+                <input name="title" placeholder="Exam name..." maxlength="150" required>
+                <input name="subject_name" placeholder="Subject name (optional)" maxlength="100">
+                <label class="sub">Exam date</label>
+                <input type="date" name="exam_date" required>
+                <button class="pbtn" style="width:100%">＋ Add Exam</button>
+            </form>
+
+            <div style="margin-top:18px">
+                {% for item in exam_items %}
+                    <div class="pitem">
+                        <div style="min-width:0">
+                            <strong>{{ item.exam.title }}</strong>
+                            <small>
+                                {{ item.exam.subject_name|default:"General exam" }}
+                                · {{ item.exam.exam_date|date:"d M Y" }}
+                            </small>
+
+                            {% if item.days_remaining > 0 %}
+                                <div style="font-size:22px;color:#e5c17e;font-weight:750;margin-top:8px">
+                                    {{ item.days_remaining }} days left
+                                </div>
+                            {% elif item.days_remaining == 0 %}
+                                <div style="font-size:16px;color:#e5c17e;margin-top:8px">
+                                    Exam is today!
+                                </div>
+                            {% else %}
+                                <div style="font-size:12px;color:#999;margin-top:8px">
+                                    Exam date passed
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <form method="post"
+                              action="{% url 'exam_delete' item.exam.pk %}"
+                              onsubmit="return confirm('Delete this exam?')">
+                            {% csrf_token %}
+                            <button class="pbtn danger">Delete</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <div class="empty">No exams added yet. Add your next exam above.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ASSIGNMENTS -->
+        <div class="pcard">
+            <h2><span class="section-icon">▧</span>Assignment Tracker</h2>
+            <form method="post" action="{% url 'assignment_add' %}">
+                {% csrf_token %}
+                <input name="title" placeholder="Assignment title..." required>
+                
+        <div class="ampm-field" data-ampm-datetime="deadline">
+            <label>Assignment deadline — Date</label>
+            <input type="date" data-date value="">
+            <label>Assignment deadline — Time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" inputmode="numeric"
+                       pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5">
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" selected>AM</option>
+                    <option value="PM" >PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="deadline" value="">
+        </div>
+    
+                <select name="priority">
+                    <option>High</option>
+                    <option selected>Medium</option>
+                    <option>Low</option>
+                </select>
+                <textarea name="description" placeholder="Description..."></textarea>
+                <button class="pbtn" style="width:100%">＋ Add Assignment</button>
+            </form>
+
+            {% for assignment in assignments %}
+                <div class="pitem">
+                    <div>
+                        <strong>{{ assignment.title }}</strong>
+                        <small>{{ assignment.priority }} · {{ assignment.status }} · {{ assignment.deadline|default:"No deadline" }}</small>
+                    </div>
+                    <div class="actions">
+                        <a class="pbtn secondary" href="{% url 'command_item_edit' 'assignment' assignment.pk %}">Edit</a>
+                        <form method="post" action="{% url 'command_item_delete' 'assignment' assignment.pk %}" onsubmit="return confirm('Delete this assignment?')">
+                            {% csrf_token %}
+                            <button class="pbtn danger">Delete</button>
+                        </form>
+                        {% if assignment.status != "Submitted" %}
+                            <form method="post" action="{% url 'assignment_complete' assignment.pk %}">
+                                {% csrf_token %}
+                                <button class="pbtn">Submit</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty">No assignments yet.</div>
+            {% endfor %}
+        </div>
+
+        <!-- DAILY HABITS -->
+        <div class="pcard">
+            <h2><span class="section-icon">✦</span>Daily Habits</h2>
+            <p class="sub">Small steps create strong routines.</p>
+            <form method="post" action="{% url 'habit_add' %}">
+                {% csrf_token %}
+                <input name="name" placeholder="Add a habit..." required>
+                <button class="pbtn" style="width:100%">＋ Create Habit</button>
+            </form>
+
+            {% for habit in habits %}
+                <div class="habit-card">
+                    <div class="habit-top">
+                        <strong>{{ habit.name }}</strong>
+                        <span class="status">
+                            {% if habit.id in habit_logs %}
+                                ✓ Completed
+                            {% else %}
+                                ○ Not completed
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="actions" style="margin-top:13px">
+                        <form method="post" action="{% url 'habit_toggle' habit.pk %}">
+                            {% csrf_token %}
+                            <button class="pbtn">{% if habit.id in habit_logs %}Undo Today{% else %}Complete Today{% endif %}</button>
+                        </form>
+                        <a class="pbtn secondary" href="{% url 'command_item_edit' 'habit' habit.pk %}">Edit</a>
+                        <form method="post" action="{% url 'command_item_delete' 'habit' habit.pk %}" onsubmit="return confirm('Delete this habit?')">
+                            {% csrf_token %}
+                            <button class="pbtn danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty">Create your first daily habit.</div>
+            {% endfor %}
+        </div>
+
+        <!-- REMINDERS -->
+        <div class="pcard">
+            <h2><span class="section-icon">◷</span>Reminders</h2>
+            <p class="sub">Keep important plans in one place.</p>
+            <form method="post" action="{% url 'command_reminder_add' %}">
+                {% csrf_token %}
+                <input name="title" placeholder="Reminder title..." required>
+                
+        <div class="ampm-field" data-ampm-datetime="remind_at">
+            <label>Reminder — Date</label>
+            <input type="date" data-date value="">
+            <label>Reminder — Time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" inputmode="numeric"
+                       pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5" required>
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" selected>AM</option>
+                    <option value="PM" >PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="remind_at" value="">
+        </div>
+    
+                <label class="sub">
+                    <input type="checkbox" name="repeat_daily" style="width:auto">
+                    Repeat every day
+                </label>
+                <button class="pbtn" style="width:100%">＋ Add Reminder</button>
+            </form>
+
+            {% for reminder in reminders %}
+                <div class="reminder-card">
+                    <div>
+                        <strong>{{ reminder.title }}</strong>
+                        <div class="reminder-time">
+                            {{ reminder.remind_at|date:"d M Y · g:i A" }}
+                            {% if reminder.repeat_daily %} · Daily{% endif %}
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <a class="pbtn secondary" href="{% url 'command_item_edit' 'reminder' reminder.pk %}">Edit</a>
+                        <form method="post" action="{% url 'command_item_delete' 'reminder' reminder.pk %}" onsubmit="return confirm('Delete this reminder?')">
+                            {% csrf_token %}
+                            <button class="pbtn danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty">No reminders scheduled yet.</div>
+            {% endfor %}
+        </div>
+
+        <!-- TIMETABLE ADD -->
+        <div class="pcard">
+            <h2><span class="section-icon">▦</span>Build Your Timetable</h2>
+            <form method="post" action="{% url 'timetable_add' %}">
+                {% csrf_token %}
+                <input name="title" placeholder="Class or study session..." required>
+                <select name="day">
+                    <option value="0">Monday</option>
+                    <option value="1">Tuesday</option>
+                    <option value="2">Wednesday</option>
+                    <option value="3">Thursday</option>
+                    <option value="4">Friday</option>
+                    <option value="5">Saturday</option>
+                    <option value="6">Sunday</option>
+                </select>
+
+        <div class="ampm-field" data-ampm-time="start_time">
+            <label>Start time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" value=""
+                       inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]"
+                       maxlength="5" required>
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" selected>AM</option>
+                    <option value="PM" >PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="start_time" value="">
+        </div>
+    
+        <div class="ampm-field" data-ampm-time="end_time">
+            <label>End time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" value=""
+                       inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]"
+                       maxlength="5" required>
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" selected>AM</option>
+                    <option value="PM" >PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="end_time" value="">
+        </div>
+    
+                <button class="pbtn" style="width:100%">＋ Add to Timetable</button>
+            </form>
+        </div>
+
+        <!-- WEEKLY TIMETABLE -->
+        <div class="pcard">
+            <h2><span class="section-icon">◫</span>Weekly Timetable</h2>
+            {% for day in timetable_days %}
+                <div class="week-day">
+                    <h3>{{ day.name }}</h3>
+                    {% for entry in day.entries %}
+                        <div class="pitem">
+                            <div>
+                                <strong>{{ entry.title }}</strong>
+                                <small>{{ entry.start_time|time:"g:i A" }} – {{ entry.end_time|time:"g:i A" }}</small>
+                            </div>
+                            <div class="actions">
+                                <a class="pbtn secondary" href="{% url 'command_item_edit' 'timetable' entry.pk %}">Edit</a>
+                                <form method="post" action="{% url 'command_item_delete' 'timetable' entry.pk %}" onsubmit="return confirm('Delete this timetable entry?')">
+                                    {% csrf_token %}
+                                    <button class="pbtn danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="sub">No sessions scheduled.</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- PROGRESS -->
+        <div class="pcard study-progress-card">
+            <h2><span class="section-icon">◉</span>Your Progress</h2>
+
+            {% if total_assignments > 0 %}
+                {% widthratio completed_assignments total_assignments 100 as completion_rate %}
+                {% widthratio completed_assignments total_assignments 100 as progress_percent %}
+            {% else %}
+                {% with completion_rate=0 progress_percent=0 %}
+                {% endwith %}
+            {% endif %}
+
+            <div class="progress-snapshot">
+                <div class="snapshot-top">
+                    <div>
+                        <span class="snapshot-label">ASSIGNMENT COMPLETION</span>
+                        <h3>{{ completed_assignments }} <span>/ {{ total_assignments }}</span></h3>
+                    </div>
+                    <div class="snapshot-percent">
+                        {% if total_assignments > 0 %}{{ completion_rate }}%{% else %}0%{% endif %}
+                    </div>
+                </div>
+
+                <div class="snapshot-track">
+                    <div class="snapshot-fill"
+                         style="width:{% if total_assignments > 0 %}{{ completion_rate }}{% else %}0{% endif %}%">
+                    </div>
+                </div>
+
+                <div class="snapshot-caption">
+                    <span>{{ completed_assignments }} submitted</span>
+                    <span>{{ pending_assignments }} remaining</span>
+                </div>
+            </div>
+
+            <div class="progress-row">Subjects <strong>{{ subjects.count }}</strong></div>
+            <div class="progress-row">Assignments <strong>{{ total_assignments }}</strong></div>
+            <div class="progress-row">Submitted <strong>{{ completed_assignments }}</strong></div>
+            <div class="progress-row">Focus sessions today <strong>{{ sessions.count }}</strong></div>
+
+            <div class="study-insight">
+                <div class="insight-heading">
+                    <span class="insight-symbol">✦</span>
+                    <span>STUDY INSIGHT</span>
+                </div>
+
+                {% if total_assignments > 0 and completed_assignments >= total_assignments %}
+                    <h3>Excellent progress!</h3>
+                    <p>All your assignments are submitted. Use your free time to review your subjects and prepare ahead.</p>
+                {% elif completed_assignments > 0 %}
+                    <h3>You're moving forward.</h3>
+                    <p>You've already submitted some assignments. Keep working through the remaining ones, one step at a time.</p>
+                {% else %}
+                    <h3>Start with one task.</h3>
+                    <p>Choose an assignment and make a little progress today. Small, consistent steps build strong study habits.</p>
+                {% endif %}
+
+                <div class="insight-tip">
+                    <span>◷</span>
+                    {% if sessions.count > 0 %}
+                        Great focus today. Keep your study sessions consistent.
+                    {% else %}
+                        Try a 25-minute focus session to get started.
+                    {% endif %}
+                </div>
+            </div>
+
+            <a href="{% url 'analytics' %}" class="pbtn" style="margin-top:18px">Explore Analytics →</a>
+        </div>
+
+    </div>
+</section>
+
+<script>
+let focusMode = "focus";
+let focusDuration = 25;
+let focusSeconds = 25 * 60;
+let focusInterval = null;
+let focusStarted = false;
+let focusSaved = false;
+let focusSessionStart = null;
+
+function renderFocus() {
+    const minutes = Math.floor(focusSeconds / 60);
+    const seconds = focusSeconds % 60;
+
+    document.getElementById("focusClock").textContent =
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0");
+
+    const total = focusDuration * 60;
+    const progress = total ? (total - focusSeconds) / total : 0;
+    const degrees = progress * 360;
+
+    document.getElementById("pomoRing").style.background =
+        `conic-gradient(#d6b36a ${degrees}deg,#39352d ${degrees}deg)`;
+
+    document.getElementById("pomoStatus").textContent =
+        focusInterval ? "FOCUSING NOW" :
+        focusSeconds === 0 ? "COMPLETED" : "READY TO FOCUS";
+}
+
+function setPomoMode(mode, minutes, button) {
+    if (focusInterval) pauseFocus();
+
+    focusMode = mode;
+    focusDuration = minutes;
+    focusSeconds = minutes * 60;
+    focusStarted = false;
+    focusSaved = false;
+    focusSessionStart = null;
+
+    document.querySelectorAll(".pomo-mode").forEach(b =>
+        b.classList.remove("active")
+    );
+    button.classList.add("active");
+
+    const selector = document.getElementById("pomoDuration");
+    selector.disabled = mode !== "focus";
+
+    document.getElementById("pomoStatus").textContent =
+        mode === "focus" ? "READY TO FOCUS" : "BREAK TIME";
+
+    renderFocus();
+}
+
+function changePomoDuration(value) {
+    if (focusInterval) pauseFocus();
+
+    focusMode = "focus";
+    focusDuration = Number(value);
+    focusSeconds = focusDuration * 60;
+    focusStarted = false;
+    focusSaved = false;
+    focusSessionStart = null;
+
+    document.querySelectorAll(".pomo-mode").forEach(b =>
+        b.classList.remove("active")
+    );
+    document.querySelector(".pomo-mode").classList.add("active");
+
+    renderFocus();
+}
+
+function startFocus() {
+    if (focusInterval || focusSeconds <= 0) return;
+
+    if (!focusStarted) {
+        focusStarted = true;
+        focusSessionStart = Date.now();
+    }
+
+    document.getElementById("pomoStatus").textContent = "FOCUSING NOW";
+
+    focusInterval = setInterval(() => {
+        if (focusSeconds > 0) {
+            focusSeconds--;
+            renderFocus();
+        }
+
+        if (focusSeconds <= 0) {
+            pauseFocus();
+            finishFocus();
+        }
+    }, 1000);
+}
+
+function pauseFocus() {
+    clearInterval(focusInterval);
+    focusInterval = null;
+    renderFocus();
+}
+
+function resetFocus() {
+    pauseFocus();
+    focusSeconds = focusDuration * 60;
+    focusStarted = false;
+    focusSaved = false;
+    focusSessionStart = null;
+    renderFocus();
+}
+
+function finishFocus() {
+    pauseFocus();
+
+    document.getElementById("pomoStatus").textContent = "COMPLETED";
+
+    if (focusMode === "focus" && !focusSaved) {
+        focusSaved = true;
+        document.getElementById("focusMinutes").value = focusDuration;
+        document.getElementById("pomoCompleted").textContent = "Session completed";
+
+        // Save only a fully completed focus session.
+        document.getElementById("focusSaveForm").submit();
+
+        alert("Excellent work! Your completed focus session is being saved.");
+    } else {
+        document.getElementById("pomoCompleted").textContent = "Break completed";
+        alert("Break completed! Ready for your next session?");
+    }
+}
+
+renderFocus();
+</script>
+
+
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}

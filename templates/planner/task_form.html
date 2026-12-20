@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Task | StudyNest
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}
+{% block content %}
+<section class="compact-form-page">
+    <form method="post" class="premium-task-form">
+        {% csrf_token %}
+        <span class="eyebrow">STUDYNEST / TASK</span>
+        <h1>{{ page_title|default:"New Task" }}</h1>
+
+        <label>Task title</label>
+        <input name="title" maxlength="200" value="{{ task.title|default:'' }}" placeholder="What needs to be done?" required>
+
+        <label>Description</label>
+        <textarea name="description" rows="3" placeholder="Add details...">{{ task.description|default:'' }}</textarea>
+
+        <div class="ampm-field" data-ampm-datetime="due_date">
+            <label>Deadline — Date</label>
+            <input type="date" data-date value="{% if task.due_date %}{{ task.due_date|date:'Y-m-d' }}{% endif %}">
+            <label>Deadline — Time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" inputmode="numeric"
+                       pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5">
+                <select data-period><option value="AM">AM</option><option value="PM">PM</option></select>
+            </div>
+            <input type="hidden" name="due_date">
+        </div>
+
+        <label>Priority</label>
+        <select name="priority">
+            <option value="High" {% if task.priority == "High" %}selected{% endif %}>High</option>
+            <option value="Medium" {% if not task.priority or task.priority == "Medium" %}selected{% endif %}>Medium</option>
+            <option value="Low" {% if task.priority == "Low" %}selected{% endif %}>Low</option>
+        </select>
+
+        <button class="button full-button" type="submit">Save Task →</button>
+        <a href="{% url 'tasks' %}" class="cancel-link">Cancel</a>
+    </form>
+</section>
+
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}

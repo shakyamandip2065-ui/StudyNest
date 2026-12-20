@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Study Analytics | StudyNest{% endblock %}
+{% block content %}
+<style>
+.analytics-page{max-width:1180px;margin:35px auto;padding:0 20px;color:#eee}
+.analytics-head{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:28px;flex-wrap:wrap}
+.analytics-head h1{font-size:clamp(28px,4vw,40px);margin:8px 0;color:#f1d49a}
+.analytics-eyebrow{font-size:11px;letter-spacing:3px;color:#c7a96b}
+.analytics-back{color:#e5c17e;text-decoration:none;font-size:13px}
+.analytics-sub{color:#999;font-size:14px;margin:0}
+.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:18px}
+.analytics-card{background:linear-gradient(145deg,#202020,#151515);border:1px solid #3a3327;border-radius:18px;padding:21px;box-shadow:0 12px 35px #0002;transition:transform .25s,border-color .25s}
+.analytics-card:hover{transform:translateY(-4px);border-color:#b99758}
+.analytics-label{font-size:12px;color:#aaa}
+.analytics-number{display:block;color:#e8c77f;font-size:30px;font-weight:750;margin-top:12px;letter-spacing:-1px}
+.analytics-unit{font-size:12px;color:#999;margin-left:4px;font-weight:400;letter-spacing:0}
+.analytics-section{background:#191919;border:1px solid #383126;border-radius:20px;padding:23px;margin-top:18px}
+.analytics-section h2{font-size:18px;margin:0 0 5px;color:#f0d49b}
+.analytics-section .section-sub{font-size:12px;color:#888;margin:0 0 24px}
+.week-chart{height:205px;display:grid;grid-template-columns:repeat(7,1fr);gap:12px;align-items:end;border-bottom:1px solid #40392d;padding:0 4px 12px}
+.day-column{height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:9px;min-width:0}
+.day-value{font-size:10px;color:#cdb477;white-space:nowrap}
+.day-bar-wrap{height:145px;width:100%;display:flex;align-items:end;justify-content:center}
+.day-bar{width:min(34px,75%);min-height:5px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#f0d49b,#92713b);animation:barRise .8s ease both;box-shadow:0 0 16px #d6b36a20}
+.day-name{font-size:11px;color:#aaa}
+.analytics-progress{height:8px;background:#333;border-radius:20px;overflow:hidden;margin:13px 0 8px}
+.analytics-progress span{display:block;height:100%;background:linear-gradient(90deg,#98743d,#f0d49b);border-radius:20px}
+.progress-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#aaa}
+.analytics-split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.session-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid #302d27;font-size:13px}
+.session-row:last-child{border-bottom:0}
+.session-date{color:#aaa}
+.session-duration{color:#e5c17e;font-weight:700;white-space:nowrap}
+.analytics-empty{color:#888;font-size:13px;padding:18px 0}
+@keyframes barRise{from{height:0;opacity:.3}to{opacity:1}}
+@media(max-width:850px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.analytics-page{padding:0 13px}.analytics-grid{gap:10px}.analytics-card{padding:16px}.analytics-number{font-size:25px}.analytics-section{padding:17px}.analytics-split{grid-template-columns:1fr}.week-chart{gap:5px}.day-value{font-size:9px}}
+</style>
+
+<section class="analytics-page">
+    <div class="analytics-head">
+        <div>
+            <div class="analytics-eyebrow">STUDYNEST / PERFORMANCE</div>
+            <h1>Study Analytics</h1>
+            <p class="analytics-sub">Your progress, measured one study session at a time.</p>
+        </div>
+        <a class="analytics-back" href="{% url 'premium_home' %}">← Command Center</a>
+    </div>
+
+    <div class="analytics-grid">
+        <div class="analytics-card">
+            <div class="analytics-label">FOCUS THIS WEEK</div>
+            <strong class="analytics-number">{{ total_minutes }}<span class="analytics-unit">min</span></strong>
+        </div>
+        <div class="analytics-card">
+            <div class="analytics-label">SESSIONS THIS WEEK</div>
+            <strong class="analytics-number">{{ total_sessions }}</strong>
+        </div>
+        <div class="analytics-card">
+            <div class="analytics-label">FOCUS THIS MONTH</div>
+            <strong class="analytics-number">{{ monthly_minutes }}<span class="analytics-unit">min</span></strong>
+        </div>
+        <div class="analytics-card">
+            <div class="analytics-label">ACTIVE HABITS</div>
+            <strong class="analytics-number">{{ habits }}</strong>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2>Weekly focus activity</h2>
+        <p class="section-sub">Minutes of saved focus time over the last seven days.</p>
+        <div class="week-chart">
+            {% for day in daily_data %}
+            <div class="day-column">
+                <span class="day-value">{{ day.minutes }}m</span>
+                <div class="day-bar-wrap">
+                    <div class="day-bar" style="height:{{ day.bar_height }}%"></div>
+                </div>
+                <span class="day-name">{{ day.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="analytics-split">
+        <div class="analytics-section">
+            <h2>Task completion</h2>
+            <p class="section-sub">Your overall task progress.</p>
+            <div class="progress-meta">
+                <span>{{ completed_tasks }} completed</span>
+                <strong>{{ task_rate }}%</strong>
+            </div>
+            <div class="analytics-progress">
+                <span style="width:{{ task_rate }}%"></span>
+            </div>
+            <div class="progress-meta">
+                <span>{{ total_tasks }} total tasks</span>
+                <span>{{ remaining_tasks }} remaining</span>
+            </div>
+        </div>
+
+        <div class="analytics-section">
+            <h2>Assignment progress</h2>
+            <p class="section-sub">Assignments marked as submitted.</p>
+            <div class="progress-meta">
+                <span>{{ completed_assignments }} submitted</span>
+                <strong>{{ assignment_rate }}%</strong>
+            </div>
+            <div class="analytics-progress">
+                <span style="width:{{ assignment_rate }}%"></span>
+            </div>
+            <div class="progress-meta">
+                <span>{{ total_assignments }} total assignments</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="analytics-section">
+        <h2>Recent focus sessions</h2>
+        <p class="section-sub">Your latest saved study sessions.</p>
+        {% for session in sessions %}
+        <div class="session-row">
+            <span class="session-date">{{ session.completed_at|date:"D, d M Y · h:i A" }}</span>
+            <span class="session-duration">{{ session.duration_minutes }} min</span>
+        </div>
+        {% empty %}
+        <div class="analytics-empty">No saved focus sessions yet. Complete a session in Focus Studio to see your activity here.</div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ kind|title }} | StudyNest
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}
+
+{% block content %}
+<style>
+.edit-wrap{
+    max-width:700px;
+    margin:55px auto;
+    padding:20px;
+    color:#eee;
+}
+.edit-card{
+    background:linear-gradient(145deg,#24221e,#141414);
+    border:1px solid #51432d;
+    border-radius:23px;
+    padding:30px;
+    box-shadow:0 20px 60px #0006;
+    animation:show .5s ease;
+}
+@keyframes show{
+    from{opacity:0;transform:translateY(15px)}
+    to{opacity:1;transform:translateY(0)}
+}
+.edit-label{
+    color:#c8a766;
+    letter-spacing:3px;
+    font-size:11px;
+    font-weight:bold;
+}
+.edit-card h1{
+    color:#f0d49a;
+    font-size:32px;
+    margin:10px 0;
+}
+.edit-sub{color:#999;font-size:13px;margin-bottom:25px}
+.edit-card label{
+    display:block;
+    color:#d7c39c;
+    font-size:13px;
+    margin:15px 0 7px;
+}
+.edit-card input:not([type=checkbox]),
+.edit-card select,
+.edit-card textarea{
+    box-sizing:border-box;
+    width:100%;
+    padding:13px;
+    background:#101010;
+    border:1px solid #45413a;
+    border-radius:10px;
+    color:#eee;
+    outline:none;
+}
+.edit-card input:focus,
+.edit-card select:focus,
+.edit-card textarea:focus{
+    border-color:#d1ae70;
+}
+.edit-check{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color:#ddd;
+    margin:17px 0;
+}
+.edit-actions{
+    display:flex;
+    gap:10px;
+    margin-top:25px;
+}
+.edit-btn{
+    border:0;
+    background:linear-gradient(135deg,#e2c78e,#b89455);
+    color:#17130d;
+    padding:13px 20px;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    text-decoration:none;
+    text-align:center;
+    flex:1;
+}
+.edit-cancel{
+    background:#37342e;
+    color:#eee;
+}
+@media(max-width:600px){
+    .edit-card{padding:22px}
+    .edit-card h1{font-size:26px}
+}
+</style>
+
+<div class="edit-wrap">
+    <div class="edit-card">
+        <div class="edit-label">STUDYNEST / EDIT WORKSPACE</div>
+        <h1>Edit {{ kind|title }}</h1>
+        <p class="edit-sub">Update your information and save your changes.</p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% if kind == "subject" %}
+                <label>Subject name</label>
+                <input name="name" value="{{ item.name }}" maxlength="100" required>
+
+                <label>Subject colour</label>
+                <input type="color" name="color" value="{{ item.color|default:'#D6B36A' }}">
+
+            {% elif kind == "assignment" %}
+                <label>Assignment title</label>
+                <input name="title" value="{{ item.title }}" required>
+
+                <label>Description</label>
+                <textarea name="description" rows="4">{{ item.description }}</textarea>
+
+                <div class="ampm-field" data-ampm-datetime="deadline">
+                    <label>Deadline — Date</label>
+                    <input type="date" data-date value="{{ item.deadline|date:'Y-m-d' }}">
+                    <label>Deadline — Time</label>
+                    <div class="ampm-row">
+                        <input type="text" data-time value="{{ item.deadline|date:'g:i' }}" placeholder="04:30" inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5">
+                        <select data-period>
+                            <option value="AM" {% if item.deadline|date:'A' == 'AM' %}selected{% endif %}>AM</option>
+                            <option value="PM" {% if item.deadline|date:'A' == 'PM' %}selected{% endif %}>PM</option>
+                        </select>
+                    </div>
+                    <input type="hidden" name="deadline">
+                </div>
+
+                <label>Priority</label>
+                <select name="priority">
+                    <option value="High" {% if item.priority == "High" %}selected{% endif %}>High</option>
+                    <option value="Medium" {% if item.priority == "Medium" %}selected{% endif %}>Medium</option>
+                    <option value="Low" {% if item.priority == "Low" %}selected{% endif %}>Low</option>
+                </select>
+
+                <label>Status</label>
+                <select name="status">
+                    <option value="Pending" {% if item.status == "Pending" %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if item.status == "In Progress" %}selected{% endif %}>In Progress</option>
+                    <option value="Submitted" {% if item.status == "Submitted" %}selected{% endif %}>Submitted</option>
+                </select>
+
+            {% elif kind == "habit" %}
+                <label>Habit name</label>
+                <input name="name" value="{{ item.name }}" required>
+
+                <label class="edit-check">
+                    <input type="checkbox" name="active" {% if item.active %}checked{% endif %}>
+                    Habit is active
+                </label>
+
+            {% elif kind == "timetable" %}
+                <label>Session title</label>
+                <input name="title" value="{{ item.title }}" required>
+
+                <label>Day of week</label>
+                <select name="day" required>
+                    <option value="0" {% if item.day == 0 %}selected{% endif %}>Monday</option>
+                    <option value="1" {% if item.day == 1 %}selected{% endif %}>Tuesday</option>
+                    <option value="2" {% if item.day == 2 %}selected{% endif %}>Wednesday</option>
+                    <option value="3" {% if item.day == 3 %}selected{% endif %}>Thursday</option>
+                    <option value="4" {% if item.day == 4 %}selected{% endif %}>Friday</option>
+                    <option value="5" {% if item.day == 5 %}selected{% endif %}>Saturday</option>
+                    <option value="6" {% if item.day == 6 %}selected{% endif %}>Sunday</option>
+                </select>
+
+
+        <div class="ampm-field" data-ampm-time="start_time">
+            <label>Start time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" value="{{ item.start_time|time:'g:i' }}"
+                       inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]"
+                       maxlength="5" required>
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" {% if item.start_time|date:'A' == 'AM' %}selected{% endif %}>AM</option>
+                    <option value="PM" {% if item.start_time|date:'A' == 'PM' %}selected{% endif %}>PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="start_time" value="">
+        </div>
+    
+        <div class="ampm-field" data-ampm-time="end_time">
+            <label>End time</label>
+            <div class="ampm-row">
+                <input type="text" data-time placeholder="04:30" value="{{ item.end_time|time:'g:i' }}"
+                       inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]"
+                       maxlength="5" required>
+                <select data-period aria-label="AM or PM">
+                    <option value="AM" {% if item.end_time|date:'A' == 'AM' %}selected{% endif %}>AM</option>
+                    <option value="PM" {% if item.end_time|date:'A' == 'PM' %}selected{% endif %}>PM</option>
+                </select>
+            </div>
+            <input type="hidden" name="end_time" value="">
+        </div>
+    
+
+            {% elif kind == "reminder" %}
+                <label>Reminder title</label>
+                <input name="title" value="{{ item.title }}" required>
+
+                <div class="ampm-field" data-ampm-datetime="remind_at">
+                    <label>Reminder — Date</label>
+                    <input type="date" data-date value="{{ item.remind_at|date:'Y-m-d' }}" required>
+                    <label>Reminder — Time</label>
+                    <div class="ampm-row">
+                        <input type="text" data-time value="{{ item.remind_at|date:'g:i' }}" placeholder="04:30" inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5" required>
+                        <select data-period>
+                            <option value="AM" {% if item.remind_at|date:'A' == 'AM' %}selected{% endif %}>AM</option>
+                            <option value="PM" {% if item.remind_at|date:'A' == 'PM' %}selected{% endif %}>PM</option>
+                        </select>
+                    </div>
+                    <input type="hidden" name="remind_at">
+                </div>
+
+                <label class="edit-check">
+                    <input type="checkbox" name="repeat_daily" {% if item.repeat_daily %}checked{% endif %}>
+                    Repeat daily
+                </label>
+
+                <label class="edit-check">
+                    <input type="checkbox" name="completed" {% if item.completed %}checked{% endif %}>
+                    Mark as completed
+                </label>
+
+            {% elif kind == "task" %}
+                <label>Task title</label>
+                <input name="title" value="{{ item.title }}" required>
+
+                <label>Description</label>
+                <textarea name="description" rows="4">{{ item.description }}</textarea>
+
+                <div class="ampm-field" data-ampm-datetime="due_date">
+                    <label>Deadline — Date</label>
+                    <input type="date" data-date value="{{ item.due_date|date:'Y-m-d' }}">
+                    <label>Deadline — Time</label>
+                    <div class="ampm-row">
+                        <input type="text" data-time value="{{ item.due_date|date:'g:i' }}" placeholder="04:30" inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" maxlength="5">
+                        <select data-period>
+                            <option value="AM" {% if item.due_date|date:'A' == 'AM' %}selected{% endif %}>AM</option>
+                            <option value="PM" {% if item.due_date|date:'A' == 'PM' %}selected{% endif %}>PM</option>
+                        </select>
+                    </div>
+                    <input type="hidden" name="due_date">
+                </div>
+
+                <label>Priority</label>
+                <select name="priority">
+                    <option value="High" {% if item.priority == "High" %}selected{% endif %}>High</option>
+                    <option value="Medium" {% if item.priority == "Medium" %}selected{% endif %}>Medium</option>
+                    <option value="Low" {% if item.priority == "Low" %}selected{% endif %}>Low</option>
+                </select>
+            {% endif %}
+
+            <div class="edit-actions">
+                <button type="submit" class="edit-btn">Save Changes</button>
+                <a href="{% url 'premium_home' %}" class="edit-btn edit-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.ampm-field{margin:12px 0}
+.ampm-field label{display:block;margin:9px 0 6px}
+.ampm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:9px}
+.ampm-field input[type="date"],
+.ampm-field input[type="text"],
+.ampm-field select{
+    box-sizing:border-box;width:100%;min-width:0;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            let valid = true;
+
+            form.querySelectorAll("[data-ampm-datetime]").forEach(function (group) {
+                const name = group.dataset.ampmDatetime;
+                const date = group.querySelector("[data-date]").value;
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+
+                if (!date && !time) {
+                    hidden.value = "";
+                    return;
+                }
+
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+                if (!date || !match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = date + "T" +
+                    String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            form.querySelectorAll("[data-ampm-time]").forEach(function (group) {
+                const time = group.querySelector("[data-time]").value.trim();
+                const period = group.querySelector("[data-period]").value;
+                const hidden = group.querySelector('input[type="hidden"]');
+                const match = time.match(/^(0?[1-9]|1[0-2]):([0-5][0-9])$/);
+
+                if (!match) {
+                    valid = false;
+                    return;
+                }
+
+                let hour = Number(match[1]);
+                if (period === "AM" && hour === 12) hour = 0;
+                if (period === "PM" && hour !== 12) hour += 12;
+
+                hidden.value = String(hour).padStart(2, "0") + ":" + match[2];
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert("Please enter a valid date and time. Example: 04:30 PM.");
+            }
+        });
+    });
+});
+</script>
+
+{% endblock %}

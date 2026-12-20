@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }} | StudyNest{% endblock %}
+{% block content %}
+
+<section class="doc-viewer-heading">
+    <a href="{% url 'notes' %}" class="doc-back-link">← Back to Notes</a>
+    <span class="eyebrow">DOCUMENT VIEWER</span>
+</section>
+
+<section class="paper-stage">
+    <article class="paper-document">
+        <div class="paper-topline">
+            <span>STUDYNEST</span>
+            <span>PERSONAL NOTEBOOK</span>
+        </div>
+
+        <div class="paper-content">
+            <span class="paper-label">STUDY NOTE</span>
+            <h1>{{ note.title }}</h1>
+            <div class="paper-meta">
+                Created {{ note.created_at|date:"F d, Y" }}
+                <span>•</span>
+                {{ note.created_at|date:"h:i A" }}
+            </div>
+
+            <div class="paper-divider"></div>
+
+            <div class="paper-body">{{ note.content|linebreaksbr }}</div>
+        </div>
+
+        <div class="paper-bottomline">
+            <span>MY STUDYNEST LIBRARY</span>
+            <span>END OF DOCUMENT</span>
+        </div>
+    </article>
+</section>
+
+<div class="doc-action-bar">
+    <div class="doc-action-info">
+        <span class="doc-action-symbol">▤</span>
+        <div>
+            <strong>{{ note.title }}</strong>
+            <small>Your saved document</small>
+        </div>
+    </div>
+
+    <div class="doc-action-buttons">
+        <a href="{% url 'note_edit' note.pk %}" class="doc-edit-action">
+            ✎ Edit
+        </a>
+
+        <form method="post" action="{% url 'note_delete' note.pk %}"
+              onsubmit="return confirm('Delete this note permanently?');">
+            {% csrf_token %}
+            <button type="submit" class="doc-delete-action">Delete</button>
+        </form>
+
+        <a href="{% url 'note_edit' note.pk %}" class="doc-update-action">
+            Update →
+        </a>
+    </div>
+</div>
+
+{% endblock %}

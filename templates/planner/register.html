@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Register | StudyNest{% endblock %}
+{% block content %}
+<div class="auth-layout">
+    <div class="auth-decoration"><span class="eyebrow">START SOMETHING GREAT</span><h1>Build your<br><span class="gold">best routine.</span></h1><p>One organized day at a time.</p></div>
+    <form method="post" class="form-card auth-card">
+        {% csrf_token %}
+        <span class="eyebrow">JOIN STUDYNEST</span>
+        <h2>Create account</h2>
+        <p class="muted">Start organizing your learning journey.</p>
+        <label>Username</label>
+        <input name="username" maxlength="150" placeholder="Choose a username" required>
+        <label>Email address</label>
+        <input type="email" name="email" placeholder="you@example.com" required>
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Create a password" required>
+        <label>Confirm password</label>
+        <input type="password" name="confirm_password" placeholder="Repeat your password" required>
+        <button type="submit" class="button full-button">Create my account →</button>
+        <p class="auth-bottom">Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+    </form>
+</div>
+{% endblock %}

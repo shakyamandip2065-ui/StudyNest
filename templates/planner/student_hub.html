@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Student Hub | StudyNest{% endblock %}
+
+{% block content %}
+<style>
+.hub-wrap{max-width:1200px;margin:35px auto;padding:0 20px;color:var(--text,#f5f1e8)}
+.hub-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px;flex-wrap:wrap}
+.hub-heading h1{font-size:clamp(27px,4vw,42px);margin:0;letter-spacing:-1.5px}
+.hub-heading p{color:var(--muted,#aaa);margin:8px 0 0}
+.hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-bottom:24px}
+.hub-stat,.hub-panel{background:rgba(255,255,255,.035);border:1px solid rgba(214,179,106,.17);border-radius:18px;padding:22px}
+.hub-stat small{color:#aaa}
+.hub-stat strong{display:block;font-size:30px;color:#d6b36a;margin-top:8px}
+.hub-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.hub-panel h2{font-size:19px;margin:0 0 17px}
+.hub-form{display:grid;gap:10px;margin-bottom:20px}
+.hub-form input,.hub-form select{width:100%;box-sizing:border-box;background:#171717;color:#f5f1e8;border:1px solid #39352c;border-radius:10px;padding:12px;font:inherit}
+.hub-form button,.hub-delete{background:#d6b36a;color:#17130b;border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}
+.hub-item{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding:13px 0}
+.hub-item strong{display:block;font-size:14px}
+.hub-item small{color:#aaa;display:block;margin-top:5px}
+.hub-delete{padding:7px 10px;font-size:12px}
+.hub-empty{color:#999;font-size:14px;padding:12px 0}
+.hub-pill{font-size:12px;border:1px solid #79643b;color:#e4c77e;border-radius:30px;padding:5px 9px;white-space:nowrap}
+.hub-message{padding:12px 15px;border-radius:10px;background:rgba(214,179,106,.12);margin-bottom:15px}
+@media(max-width:800px){.hub-grid{grid-template-columns:1fr}.hub-sections{grid-template-columns:1fr}}
+</style>
+
+<div class="hub-wrap">
+    <div class="hub-heading">
+        <div>
+            <h1>Student Hub</h1>
+            <p>Your exams, grades and attendance in one place.</p>
+        </div>
+        <span class="hub-pill">{{ today|date:"l, d M Y" }}</span>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="hub-message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="hub-grid">
+        <div class="hub-stat">
+            <small>Upcoming exams</small>
+            <strong>{{ exams|length }}</strong>
+        </div>
+        <div class="hub-stat">
+            <small>Grade average</small>
+            <strong>{{ grade_average }}%</strong>
+        </div>
+        <div class="hub-stat">
+            <small>Attendance rate</small>
+            <strong>{{ attendance_rate }}%</strong>
+        </div>
+    </div>
+
+    <div class="hub-sections">
+        <section class="hub-panel">
+            <h2>Exam Countdown</h2>
+            <form method="post" class="hub-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_exam">
+                <input name="title" placeholder="Exam name" maxlength="150" required>
+                <input name="subject_name" placeholder="Subject (optional)" maxlength="100">
+                <input type="date" name="exam_date" min="{{ today|date:'Y-m-d' }}" required>
+                <button type="submit">Add exam</button>
+            </form>
+
+            {% for item in exams %}
+                <div class="hub-item">
+                    <div>
+                        <strong>{{ item.exam.title }}</strong>
+                        <small>{{ item.exam.subject_name }} · {{ item.exam.exam_date|date:"d M Y" }}</small>
+                        <small>
+                            {% if item.days_left == 0 %}Today
+                            {% elif item.days_left == 1 %}Tomorrow
+                            {% else %}{{ item.days_left }} days remaining{% endif %}
+                        </small>
+                    </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_exam">
+                        <input type="hidden" name="item_id" value="{{ item.exam.id }}">
+                        <button class="hub-delete" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="hub-empty">No exams added yet.</p>
+            {% endfor %}
+        </section>
+
+        <section class="hub-panel">
+            <h2>Grade Tracker</h2>
+            <form method="post" class="hub-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_grade">
+                <input name="subject_name" placeholder="Subject name" maxlength="100" required>
+                <input name="assessment" placeholder="Exam / Assignment name" maxlength="150" required>
+                <input type="number" name="score" placeholder="Your marks" min="0" step="0.01" required>
+                <input type="number" name="max_score" placeholder="Maximum marks" min="0.01" step="0.01" required>
+                <button type="submit">Save grade</button>
+            </form>
+
+            {% for grade in grades %}
+                <div class="hub-item">
+                    <div>
+                        <strong>{{ grade.subject_name }} · {{ grade.assessment }}</strong>
+                        <small>{{ grade.score }} / {{ grade.max_score }} · {{ grade.percentage }}%</small>
+                    </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_grade">
+                        <input type="hidden" name="item_id" value="{{ grade.id }}">
+                        <button class="hub-delete" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="hub-empty">No grades recorded yet.</p>
+            {% endfor %}
+        </section>
+
+        <section class="hub-panel">
+            <h2>Attendance Tracker</h2>
+            <form method="post" class="hub-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_attendance">
+                <input name="subject_name" placeholder="Subject name" maxlength="100" required>
+                <input type="date" name="attendance_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+                <select name="status" required>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                </select>
+                <button type="submit">Record attendance</button>
+            </form>
+
+            {% for record in attendance %}
+                <div class="hub-item">
+                    <div>
+                        <strong>{{ record.subject_name }} · {{ record.status }}</strong>
+                        <small>{{ record.attendance_date|date:"d M Y" }}</small>
+                    </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_attendance">
+                        <input type="hidden" name="item_id" value="{{ record.id }}">
+                        <button class="hub-delete" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="hub-empty">No attendance records yet.</p>
+            {% endfor %}
+        </section>
+
+        <section class="hub-panel">
+            <h2>Your Study Overview</h2>
+            <p>Exams: <strong>{{ exams|length }}</strong></p>
+            <p>Assessments recorded: <strong>{{ grades|length }}</strong></p>
+            <p>Attendance records: <strong>{{ attendance_total }}</strong></p>
+            <p>Attendance percentage is calculated from records marked Present.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}

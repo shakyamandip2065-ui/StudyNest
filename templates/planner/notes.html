@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}My Notes | StudyNest{% endblock %}
+{% block content %}
+
+<section class="doc-page-heading">
+    <div>
+        <span class="eyebrow">YOUR PERSONAL LIBRARY</span>
+        <h1>My <span class="gold">Notebook.</span></h1>
+        <p>Keep your ideas, lessons and important thoughts together.</p>
+    </div>
+    <a href="#note-editor" class="doc-primary-btn">＋ Create Note</a>
+</section>
+
+<form method="get" action="{% url 'notes' %}" class="doc-search">
+    <span class="doc-search-icon">⌕</span>
+    <input type="search" name="q" value="{{ search|default:'' }}"
+           placeholder="Search notes by title or content...">
+    {% if search %}
+        <a href="{% url 'notes' %}" class="doc-search-clear">Clear</a>
+    {% endif %}
+    <button type="submit">Search</button>
+</form>
+
+<section class="doc-editor-panel" id="note-editor">
+    <div class="doc-editor-heading">
+        <span class="doc-editor-icon">✎</span>
+        <div>
+            <h2>{% if edit_note %}Edit your note{% else %}Create a new note{% endif %}</h2>
+            <p>Write and save your study notes.</p>
+        </div>
+    </div>
+
+    <form method="post" action="{% if edit_note %}{% url 'note_edit' edit_note.pk %}{% else %}{% url 'note_add' %}{% endif %}">
+        {% csrf_token %}
+        <input class="doc-input" name="title" maxlength="200"
+               value="{{ edit_note.title|default:'' }}"
+               placeholder="Give your note a title..." required>
+
+        <textarea class="doc-textarea" name="content" rows="6"
+                  placeholder="Start writing your thoughts here..."
+                  required>{% if edit_note %}{{ edit_note.content }}{% endif %}</textarea>
+
+        <div class="doc-form-actions">
+            <button class="doc-primary-btn" type="submit">
+                {% if edit_note %}Update Note{% else %}Save Note{% endif %} →
+            </button>
+            {% if edit_note %}
+                <a href="{% url 'notes' %}" class="doc-cancel-btn">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<div class="doc-library-heading">
+    <div>
+        <span class="eyebrow">YOUR COLLECTION</span>
+        <h2>Saved Documents</h2>
+    </div>
+    <span class="doc-count">{{ notes|length }} NOTES</span>
+</div>
+
+<div class="doc-library-grid">
+{% for note in notes %}
+    <article class="doc-library-card">
+        <div class="doc-card-top">
+            <span class="doc-file-icon">▤</span>
+            <span class="doc-file-type">DOCUMENT</span>
+        </div>
+
+        <h3>{{ note.title }}</h3>
+        <p class="doc-preview">{{ note.content|truncatechars:145 }}</p>
+
+        <div class="doc-card-footer">
+            <small>{{ note.created_at|date:"M d, Y · h:i A" }}</small>
+            <a href="{% url 'note_detail' note.pk %}" class="doc-open-btn">
+                Open document →
+            </a>
+        </div>
+    </article>
+{% empty %}
+    <div class="doc-empty">
+        <span>▤</span>
+        <h2>Your notebook is empty</h2>
+        <p>Create your first note to start your collection.</p>
+    </div>
+{% endfor %}
+</div>
+
+{% endblock %}
