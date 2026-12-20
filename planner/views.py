@@ -1,3 +1,4 @@
+import logging
 from .models import Exam
 import calendar
 from datetime import date, datetime
@@ -11,6 +12,8 @@ from django.contrib import messages
 from django.utils import timezone
 
 from .models import Task, Note
+
+logger = logging.getLogger(__name__)
 
 
 def register(request):
@@ -1154,6 +1157,7 @@ def forgot_password(request):
                 messages.success(request, "If the account exists, a verification code has been sent to its email.")
                 return redirect("verify_reset_otp")
             except Exception:
+                logger.exception("StudyNest password-reset email delivery failed.")
                 challenge.delete()
                 messages.error(request, "Email delivery is not configured yet. Please try again later.")
         else:
