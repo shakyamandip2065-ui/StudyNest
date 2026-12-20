@@ -1252,6 +1252,12 @@ def assignments(request):
         user=request.user
     ).order_by("deadline")
 
+    pending_assignments = assignments.exclude(status="Submitted")
+    completed_assignments = assignments.filter(status="Submitted").count()
+
     return render(request, "planner/assignments.html", {
         "assignments": assignments,
+        "pending_assignments": pending_assignments,
+        "total_assignments": assignments.count(),
+        "completed_assignments": completed_assignments,
     })
