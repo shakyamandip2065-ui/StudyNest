@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Assignments | StudyNest{% endblock %}
+
+{% block content %}
+<style>
+.assignment-page {
+    max-width: 1150px;
+    margin: 35px auto;
+    color: var(--text, #f5f2eb);
+}
+.assignment-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    margin-bottom:26px;
+}
+.assignment-heading h1 {
+    font-size:clamp(27px,4vw,38px);
+    margin:0 0 8px;
+}
+.assignment-heading p {opacity:.7;margin:0;}
+.assignment-stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;
+    margin-bottom:24px;
+}
+.assignment-stat,.assignment-panel {
+    background:rgba(255,255,255,.045);
+    border:1px solid rgba(214,179,106,.19);
+    border-radius:17px;
+    padding:21px;
+}
+.assignment-stat span {
+    display:block;
+    opacity:.7;
+    font-size:13px;
+    margin-bottom:9px;
+}
+.assignment-stat strong {font-size:27px;color:#d6b36a;}
+.assignment-panel {margin-bottom:23px;}
+.assignment-panel h2 {font-size:19px;margin:0 0 18px;}
+.assignment-form {
+    display:grid;
+    grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);
+    gap:18px;
+}
+.assignment-details {display:grid;gap:13px;align-content:start;}
+.assignment-calendar {
+    padding:20px;
+    border-radius:15px;
+    border:1px solid rgba(214,179,106,.25);
+    background:rgba(214,179,106,.055);
+    display:flex;
+    flex-direction:column;
+    gap:13px;
+}
+.assignment-calendar h3 {margin:0;font-size:16px;}
+.assignment-calendar p {margin:0;opacity:.65;font-size:13px;}
+.assignment-form input,
+.assignment-form select,
+.assignment-form textarea {
+    width:100%;
+    box-sizing:border-box;
+    padding:13px;
+    border-radius:10px;
+    border:1px solid rgba(214,179,106,.23);
+    background:#171717;
+    color:#fff;
+    font:inherit;
+    color-scheme:dark;
+}
+.assignment-form textarea {min-height:120px;resize:vertical;}
+.assignment-calendar input[type="datetime-local"] {min-height:50px;}
+.assignment-time-note {color:#d6b36a;font-size:12px;}
+.assignment-btn {
+    border:0;
+    border-radius:10px;
+    padding:12px 17px;
+    background:#d6b36a;
+    color:#17130c;
+    font-weight:700;
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-block;
+    text-align:center;
+}
+.assignment-btn.secondary {
+    background:rgba(214,179,106,.13);
+    border:1px solid rgba(214,179,106,.35);
+    color:#e5c783;
+}
+.assignment-btn.danger {
+    background:rgba(220,80,80,.12);
+    border:1px solid rgba(220,80,80,.35);
+    color:#ffaaaa;
+}
+.assignment-submit {grid-column:1/-1;width:100%;}
+.assignment-list {display:grid;gap:13px;}
+.assignment-item {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    flex-wrap:wrap;
+    padding:17px;
+    border-radius:13px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.08);
+}
+.assignment-item h3 {margin:0 0 8px;font-size:16px;}
+.assignment-item p {margin:4px 0;opacity:.7;font-size:13px;}
+.assignment-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.assignment-actions form {margin:0;}
+.assignment-empty {
+    padding:25px;
+    text-align:center;
+    opacity:.65;
+    border:1px dashed rgba(214,179,106,.25);
+    border-radius:12px;
+}
+.assignment-badge {
+    display:inline-block;
+    padding:4px 9px;
+    border-radius:20px;
+    font-size:11px;
+    background:rgba(214,179,106,.13);
+    color:#e5c783;
+}
+@media(max-width:700px) {
+    .assignment-form {grid-template-columns:1fr;}
+    .assignment-submit {grid-column:auto;}
+    .assignment-item {align-items:flex-start;}
+}
+</style>
+
+<div class="assignment-page">
+    <div class="assignment-heading">
+        <div>
+            <h1>My Assignments</h1>
+            <p>Organise your coursework, track deadlines and stay on schedule.</p>
+        </div>
+        <span class="assignment-badge">STUDYNEST ACADEMIC PLANNER</span>
+    </div>
+
+    <div class="assignment-stats">
+        <div class="assignment-stat">
+            <span>Total assignments</span>
+            <strong>{{ total_assignments }}</strong>
+        </div>
+        <div class="assignment-stat">
+            <span>Pending</span>
+            <strong>{{ pending_assignments.count }}</strong>
+        </div>
+        <div class="assignment-stat">
+            <span>Submitted</span>
+            <strong>{{ completed_assignments }}</strong>
+        </div>
+    </div>
+
+    <section class="assignment-panel">
+        <h2>＋ Add a new assignment</h2>
+        <form class="assignment-form" method="post" action="{% url 'assignment_add' %}">
+            {% csrf_token %}
+            <input type="hidden" name="return_to" value="assignments">
+
+            <div class="assignment-details">
+                <input type="text" name="title"
+                       placeholder="Assignment title" maxlength="200" required>
+
+                <select name="priority" aria-label="Priority">
+                    <option value="Medium" selected>Medium priority</option>
+                    <option value="High">High priority</option>
+                    <option value="Low">Low priority</option>
+                </select>
+
+                <textarea name="description"
+                          placeholder="Description or instructions..."></textarea>
+            </div>
+
+            <div class="assignment-calendar">
+                <h3>📅 Deadline Calendar</h3>
+                <p>Select your assignment deadline.</p>
+                <label for="assignment-deadline">Deadline date and time</label>
+                <input id="assignment-deadline"
+                       type="datetime-local"
+                       name="deadline"
+                       lang="en-GB"
+                       step="60"
+                       aria-label="Assignment deadline date and time">
+                <span class="assignment-time-note">
+                    24-hour time format · HH:MM · No AM/PM
+                </span>
+            </div>
+
+            <button class="assignment-btn assignment-submit" type="submit">
+                ＋ Add Assignment
+            </button>
+        </form>
+    </section>
+
+    <section class="assignment-panel">
+        <h2>Pending assignments ({{ pending_assignments.count }})</h2>
+        <div class="assignment-list">
+            {% for assignment in pending_assignments %}
+                <article class="assignment-item">
+                    <div>
+                        <h3>{{ assignment.title }}</h3>
+                        <p>Deadline: {{ assignment.deadline|default:"Not set" }}</p>
+                        <p>Priority: {{ assignment.priority }} · {{ assignment.status }}</p>
+                        {% if assignment.description %}
+                            <p>{{ assignment.description|linebreaksbr }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="assignment-actions">
+                        <a class="assignment-btn secondary"
+                           href="{% url 'command_item_edit' 'assignment' assignment.pk %}">Edit</a>
+                        <form method="post" action="{% url 'assignment_complete' assignment.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="return_to" value="assignments">
+                            <button class="assignment-btn" type="submit">Mark submitted</button>
+                        </form>
+                        <form method="post"
+                              action="{% url 'command_item_delete' 'assignment' assignment.pk %}"
+                              onsubmit="return confirm('Delete this assignment?')">
+                            {% csrf_token %}
+                            <button class="assignment-btn danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="assignment-empty">No pending assignments. Add one above to get started.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="assignment-panel">
+        <h2>Submitted assignments ({{ submitted_assignments.count }})</h2>
+        <div class="assignment-list">
+            {% for assignment in submitted_assignments %}
+                <article class="assignment-item">
+                    <div>
+                        <h3>{{ assignment.title }}</h3>
+                        <p>Deadline: {{ assignment.deadline|default:"Not set" }}</p>
+                        <span class="assignment-badge">Submitted</span>
+                    </div>
+                    <div class="assignment-actions">
+                        <a class="assignment-btn secondary"
+                           href="{% url 'command_item_edit' 'assignment' assignment.pk %}">Edit</a>
+                        <form method="post"
+                              action="{% url 'command_item_delete' 'assignment' assignment.pk %}"
+                              onsubmit="return confirm('Delete this assignment?')">
+                            {% csrf_token %}
+                            <button class="assignment-btn danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="assignment-empty">No submitted assignments yet.</div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

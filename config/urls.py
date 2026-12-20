@@ -3,6 +3,7 @@ from django.urls import path
 from planner import views
 
 urlpatterns = [
+    path("assignments/", views.assignments, name="assignments"),
     path("admin/", admin.site.urls),
     path("", views.dashboard, name="dashboard"),
     path("register/", views.register, name="register"),
@@ -52,3 +53,4 @@ urlpatterns += [
     path("verify-reset-otp/", password_reset_views.verify_reset_otp, name="verify_reset_otp"),
     path("reset-password/", password_reset_views.reset_password, name="reset_password"),
 ]
+

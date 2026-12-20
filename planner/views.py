@@ -384,7 +384,10 @@ def assignment_add(request):
                 description=request.POST.get("description", "")
             )
             messages.success(request, "Assignment added.")
-    return redirect("premium_home")
+    return redirect(
+        "assignments" if request.POST.get("return_to") == "assignments"
+        else "premium_home"
+    )
 
 
 @login_required
@@ -393,7 +396,10 @@ def assignment_complete(request, pk):
         item = get_object_or_404(Assignment, pk=pk, user=request.user)
         item.status = "Submitted"
         item.save()
-    return redirect("premium_home")
+    return redirect(
+        "assignments" if request.POST.get("return_to") == "assignments"
+        else "premium_home"
+    )
 
 
 @login_required
@@ -1050,7 +1056,7 @@ def command_item_edit(request, kind, pk):
             ]):
                 item.save()
                 messages.success(request, "Changes saved successfully.")
-                return redirect("premium_home")
+                return redirect("assignments" if kind == "assignment" else "premium_home")
 
             raise ValueError("The name or title cannot be empty.")
 
@@ -1079,7 +1085,7 @@ def command_item_delete(request, kind, pk):
         item = get_object_or_404(model, pk=pk, user=request.user)
         item.delete()
         messages.success(request, "Item deleted.")
-    return redirect("premium_home")
+    return redirect("assignments" if kind == "assignment" else "premium_home")
 
 
 @login_required
@@ -1239,3 +1245,13 @@ def reset_password(request):
                     messages.error(request, message)
 
     return render(request, "planner/reset_password.html")
+
+@login_required
+def assignments(request):
+    assignments = Assignment.objects.filter(
+        user=request.user
+    ).order_by("deadline")
+
+    return render(request, "planner/assignments.html", {
+        "assignments": assignments,
+    })
