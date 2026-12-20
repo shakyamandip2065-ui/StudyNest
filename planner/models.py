@@ -171,3 +171,31 @@ class OTPChallenge(models.Model):
 
     def __str__(self):
         return f"Password reset OTP for {self.user.username}"
+
+class AssignmentEmailReminder(models.Model):
+    REMINDER_TYPES = [
+        ("24_hours", "24 Hours Before"),
+        ("1_hour", "1 Hour Before"),
+    ]
+
+    assignment = models.ForeignKey(
+        Assignment,
+        on_delete=models.CASCADE,
+        related_name="email_reminders"
+    )
+    reminder_type = models.CharField(
+        max_length=20,
+        choices=REMINDER_TYPES
+    )
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "reminder_type"],
+                name="unique_assignment_email_reminder"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.assignment.title} - {self.reminder_type}"
